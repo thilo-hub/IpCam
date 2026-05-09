@@ -1,0 +1,3 @@
+[submodule "mitmproxy-mqtt-script"]
+	path = mitmproxy-mqtt-script
+	url = git@github.com:thilo-hub/mitmproxy-mqtt-script.git
