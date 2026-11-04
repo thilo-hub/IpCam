@@ -28,10 +28,6 @@ sub xxd
 
 my ($magic,$name,$ver1,$ver2,$ver3,$ver4,$bin) = unpack("Z8Z48V4a*",$update);
 
-print "Magic:\t $magic\n";
-print "Name: \t $name\n";
-print "Version:  $ver1.$ver2.$ver3.$ver4\n";
-
 my @part;
 foreach(0...10) {
     my ($len,$part,$sha256,$a)=unpack("VVa32a*",$bin) ; 

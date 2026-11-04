@@ -3,11 +3,14 @@ use strict;
 use Crypt::Mode::ECB;
 use Archive::Zip;
 
+die "Usage: $0 {db-name}" unless scalar @ARGV > 0;
 my $dbname = shift @ARGV;
+die "No db" unless -r $dbname;
 
 # try to use/create plain text key or generate it
 my $dbkey = $dbname;
 $dbkey =~ s/_user/_enckey/;
+die "No key $dbkey" unless -r $dbkey;
 my $key = load_key($dbkey);
 
 my $ecb = Crypt::Mode::ECB->new( 'AES', 1 );

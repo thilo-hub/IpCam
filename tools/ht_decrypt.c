@@ -62,13 +62,15 @@ int aes128_cbc_decrypt(int len, uint8_t* ciphertext, uint8_t* plaintext, uint8_t
 
     CCCryptorStatus status = CCCrypt(kCCDecrypt, 
                                    kCCAlgorithmAES128, 
-                                   kCCOptionPKCS7Padding,
+                                   0,
                                    key, kCCKeySizeAES128,
                                    iv,
                                    ciphertext, len,
                                    plaintext, len,
                                    &dataOutMoved);
     
+    if ( status != kCCSuccess )
+	fprintf(stderr,"%s: Out-Size: %ld\n",(status == kCCSuccess) ? "OK":"BAD",dataOutMoved);
     return (status == kCCSuccess) ? 0 : -1;
 }
 
