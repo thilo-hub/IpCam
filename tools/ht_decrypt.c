@@ -32,24 +32,47 @@ uchar * ht_reform_string(uchar *buffer,int len,...)
   }
   return buffer;
 }
-#if 0
-#include <openssl/aes.h>
+#if 1
+#include <stdint.h>
 #include <string.h>
 #include <stdio.h>
+#include <openssl/evp.h>
 
-int aes128_cbc_decrypt(int len, uint8_t* ciphertext, uint8_t* plaintext, uint8_t* key, uint8_t* iv) {
-    AES_KEY aes_key;
-    //int len = 0x40;  // 64 bytes
+int aes128_cbc_decrypt(int len, uint8_t *ciphertext,
+                       uint8_t *plaintext,
+                       uint8_t *key, uint8_t *iv)
+{
+    EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
+    int out_len = 0;
+    int final_len = 0;
+    int ok = 0;
 
-    // Set decryption key
-    AES_set_decrypt_key(key, 128, &aes_key);
+    if (ctx == NULL)
+        goto out;
 
-    // CBC decrypt (in-place OK for 64 bytes)
-    AES_cbc_encrypt(ciphertext, plaintext, len, &aes_key, iv, AES_DECRYPT);
+    /* AES-128-CBC, default provider; NULL engine */
+    if (EVP_DecryptInit_ex(ctx, EVP_aes_128_cbc(), NULL, key, iv) != 1)
+        goto out;
 
-    return 0;
+    /* Disable PKCS#7 padding if your ciphertext length is always an
+       exact multiple of 16 and you want raw CBC behavior. */
+    EVP_CIPHER_CTX_set_padding(ctx, 0);
+
+    if (EVP_DecryptUpdate(ctx, plaintext, &out_len,
+                          ciphertext, len) != 1)
+        goto out;
+
+    if (EVP_DecryptFinal_ex(ctx, plaintext + out_len, &final_len) != 1)
+        goto out;
+
+    ok = 1;
+
+out:
+    EVP_CIPHER_CTX_free(ctx);
+    return ok ? 0 : -1;
 }
 #else
+// MacOs:
 #include <CommonCrypto/CommonCryptor.h>
 #include <string.h>
 #include <stdio.h>
