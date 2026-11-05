@@ -153,6 +153,103 @@ fi
 ) >>/etc/config/hack.log 2>&1
 ```
 
+## Dissect update bundle
+
+Assuming, you have retrieved an official firmware update package by some means.
+
+1. Extract the content ( assuming the bin file is the update )
+
+```
+    tools/parse_update_bundle.pl fw-updates/177630271286884dbc63f.bin
+
+    P:3 L:58229      SHA256:4d986cbb137e3f2b166eb66830e1e02eeabf6cb50d928ee17abe9bded3647170
+    P:4 L:1570208    SHA256:86bde04e57cd122d082bea5d007b580137ec9e9e9fa9a84143ef27a26f56ac7d
+    P:5 L:1003520    SHA256:c29d8a59ad6e12f2933aee10c125e0926776ee02f491b85e7a9df195be0c4fb6
+    P:7 L:4743168    SHA256:10ba2fda5d13f3d90bb53c6e8daec9e2808b3a60e51589be49dc68225f4ffc72
+    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
+    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
+    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
+    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
+    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
+    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
+    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
+    7375125 Data (58229) OK -> fw-updates/177630271286884dbc63f.bin.Part-3
+    7316896 Data (1570208) OK -> fw-updates/177630271286884dbc63f.bin.Part-4
+    5746688 Data (1003520) OK -> fw-updates/177630271286884dbc63f.bin.Part-5
+    4743168 Data (4743168) OK -> fw-updates/177630271286884dbc63f.bin.Part-7
+```
+This leaves the 4 partitions as shown above
+
+They can be extracted:
+
+```
+% unsquashfs -d Part-7  177630271286884dbc63f.bin.Part-7
+Parallel unsquashfs: Using 14 processors
+268 inodes (177 blocks) to write
+
+[=============================================================================================================================|] 445/445 100%
+
+created 96 files
+created 8 directories
+created 172 symlinks
+created 0 devices
+created 0 fifos
+created 0 sockets
+created 0 hardlinks
+
+% unsquashfs -d Part-5  177630271286884dbc63f.bin.Part-5
+Parallel unsquashfs: Using 14 processors
+179 inodes (47 blocks) to write
+
+[=============================================================================================================================|] 226/226 100%
+
+created 30 files
+created 19 directories
+created 149 symlinks
+created 0 devices
+created 0 fifos
+created 0 sockets
+created 0 hardlinks
+
+
+Once you have an existing update, you can fix/modify files AND version info!!
+create a new update.bin package and install on the device.
+The bootstrap will detect the sd-card and install the firmware update if the version is newer...
+
+See above for possible hacks
+
+## Create new update bundle
+
+```
+ mksquashfs 177630271286884dbc63f.bin.Part-5.d  mtd5.sqfs  -comp xz -Xdict-size 100%
+...
+
+do this for all partitions that should be updated. In case of a remote update, there might be updates in other partitions that are also needed for consistency...
+
+Recreate a new fw-update package: (6 2801 78 158 are version numbers)
+They are also in:  Part-7/share/VERSION
+
+6.2802.78.158
+
+(TODO: the perl matches only mtd.*\.sqfs ... that could be better...)
+
+../tools/create_update_bundle.pl  mtd3.sqfs mtd4.sqfs mtd5.sqfs mtd7.sqfs  6 2802 78 158
+
+    Reading: mtd3.sqfs
+    Create update for MTD partition: 3
+    Reading: mtd4.sqfs
+    Create update for MTD partition: 4
+    Reading: mtd5.sqfs
+    Create update for MTD partition: 5
+    Reading: mtd7.sqfs
+    Create update for MTD partition: 7
+    Version in magic: 6.2802.78.158
+    File: mtd.6.2802.78.158.bin written
+
+```
+
+#
+
 Open questions:  what happens if the config fs is detroyed/bad, will the system recover?
 
 
