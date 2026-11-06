@@ -1,5 +1,14 @@
-# analysing LSC IP Camera 
+# Analysing LSC IP Camera 
 
+Content:
+ - Systeminfo
+ - System boot
+ - Flash content
+ - Firmware update description
+ - Recreate a better fw-update package
+ - System secrets and configurations
+ - Initial hack (before I understood the system)
+ - Comfort hack
 
 ## Systeminfo
 
@@ -31,11 +40,57 @@
 | mtd6 | CONFIG | nor  | 64 (262144 bytes, 256.0 KiB) |
 | mtd7 | APP    | nor  | 1280 (5242880 bytes, 5.0 MiB) |
 
-## system update file format
+## Firmware update description
+If a sd-card is installed, 
+ - fw-updates/Part-5/etc/init.d/rc.local:  /usr/sbin/main.sh &
+ -> fw-updates/Part-7/sbin/main.sh:service.sh start &
+ -> fw-updates/Part-7/sbin/service.sh:update_sd ()
+   --> mount sd-card, copy some stuff ->/tmp
+   --> call /usr/sbin/tf_update.sh:
+   
+``` sh
+   VerSearch() 
+{
+        local Path=$1
+        Path=${Path%*/}
+        local FunRet=""
+        local FileName=""
+        if [ ! -d "${Path}" ]; then
+                echo -e "\033[1;31m""The Version Path \"${Path}\" Is Not Exist.""\033[0m"
+                return 0
+        fi
 
-Any file with the ending *.bin will be considered an update
+        FunRet=`ls -a ${Path}/*.bin 2> /dev/null | wc -l`
+        if [ ${FunRet} == "0" ]; then
+                echo -e "\033[1;31m""The Version Path \"${Path}\" Is Not Exist *.bin.""\033[0m"
+        else
+                for FileName in `ls -a ${Path}/*.bin`
+                do
+                        if [ x"${FileName}" != x"." -a x"${FileName}" != x".." ]; then
+                                if [ -f "${FileName}" ]; then
+                                        cp /usr/bin/system_upgrade /tmp/system_upgrade -rf
+                                        system_upgrade ${FileName} 0
+                                fi
+                        fi
+                done
+        fi
+        
 
-this is essentially a binary file with sha256 hashs
+}
+
+VerSearch /mnt/
+```
+ Essentially searching for a file *.bin on the sd-card root
+ and if found call the binary system_upgrade (noticed the logic error above??)
+ 
+### System update file format
+
+Any file with the ending *.bin will be considered an update!
+
+This is essentially a formatted binary file (see below)
+
+The tools ```parse_update_bundle.pl``` and ```create_update_bundle.pl``` can manage this firmware update.
+
 
 Format:
 ```
@@ -53,21 +108,180 @@ WARNING: There seems to be no backup or recovery done. If the flash update is in
 I can also see, that if some partitions are OK but a later is NOT, the system will stay inconsistent.
 The first n- good partions are updated and the other stay untouched...
 
-## Configuration data
+## Dissect update bundle
 
-Partition 6 contains jffs partion data (normally mounted to /etc/config )
+If you have retrieved an official firmware update package by some means.
 
+1. Extract the content ( assuming the bin file is the update )
+
+```
+    tools/parse_update_bundle.pl fw-updates/177630271286884dbc63f.bin
+
+    P:3 L:58229      SHA256:4d986cbb137e3f2b166eb66830e1e02eeabf6cb50d928ee17abe9bded3647170
+    P:4 L:1570208    SHA256:86bde04e57cd122d082bea5d007b580137ec9e9e9fa9a84143ef27a26f56ac7d
+    P:5 L:1003520    SHA256:c29d8a59ad6e12f2933aee10c125e0926776ee02f491b85e7a9df195be0c4fb6
+    P:7 L:4743168    SHA256:10ba2fda5d13f3d90bb53c6e8daec9e2808b3a60e51589be49dc68225f4ffc72
+    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
+    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
+    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
+    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
+    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
+    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
+    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
+    7375125 Data (58229) OK -> fw-updates/177630271286884dbc63f.bin.Part-3
+    7316896 Data (1570208) OK -> fw-updates/177630271286884dbc63f.bin.Part-4
+    5746688 Data (1003520) OK -> fw-updates/177630271286884dbc63f.bin.Part-5
+    4743168 Data (4743168) OK -> fw-updates/177630271286884dbc63f.bin.Part-7
+```
+This leaves the 4 partitions as shown above
+
+They can be extracted using standard tooling:
+
+```
+% unsquashfs -d Part-7  177630271286884dbc63f.bin.Part-7
+Parallel unsquashfs: Using 14 processors
+268 inodes (177 blocks) to write
+
+[=============================================================================================================================|] 445/445 100%
+
+created 96 files
+created 8 directories
+created 172 symlinks
+created 0 devices
+created 0 fifos
+created 0 sockets
+created 0 hardlinks
+
+% unsquashfs -d Part-5  177630271286884dbc63f.bin.Part-5
+Parallel unsquashfs: Using 14 processors
+179 inodes (47 blocks) to write
+
+[=============================================================================================================================|] 226/226 100%
+
+created 30 files
+created 19 directories
+created 149 symlinks
+created 0 devices
+created 0 fifos
+created 0 sockets
+created 0 hardlinks
+
+
+Once you have an existing update, you can fix/modify files AND version info!!
+create a new update.bin package and install on the device.
+The bootstrap will detect the sd-card and install the firmware update if the version is newer...
+
+See above for possible hacks
+
+## Create new update bundle
+
+```
+ mksquashfs 177630271286884dbc63f.bin.Part-5.d  mtd5.sqfs  -comp xz -Xdict-size 100%
+...
+
+do this for all partitions that should be updated. In case of a remote update, there might be updates in other partitions that are also needed for consistency...
+
+## Recreate a better fw-update package
+
+Recreate a new fw-update package: (6 2801 78 158 are version numbers)
+They are also in:  Part-7/share/VERSION
+
+6.2802.78.158
+
+(TODO: the perl matches only mtd.*\.sqfs ... that could be better...)
+
+
+```
+../tools/create_update_bundle.pl  mtd3.sqfs mtd4.sqfs mtd5.sqfs mtd7.sqfs  6 2802 78 158
+
+    Reading: mtd3.sqfs
+    Create update for MTD partition: 3
+    Reading: mtd4.sqfs
+    Create update for MTD partition: 4
+    Reading: mtd5.sqfs
+    Create update for MTD partition: 5
+    Reading: mtd7.sqfs
+    Create update for MTD partition: 7
+    Version in magic: 6.2802.78.158
+    File: mtd.6.2802.78.158.bin written
+
+```
+
+
+## System configuration and secrets
+
+### Configuration data
+
+Partition (mtd)6 contains a jffs partion data (normally mounted to /etc/config)
+
+This contains the perstitant storage.
+/etc/passwd and /etc/shadow are (sym)linked into this. 
+It also contains some tuya configuration secrets.
+
+### Secrets
 Important (encrypted) content:
 
       _ht_encrypt.bin     <-- Encrypted using hard-wired key ( ht_decrypt.c has it )
-      tuya_enckey.db      <-- Slightly obfuscated decryption key for tuya_user.db
-      tuya_user.db        <-- Main configuration database ( parse_db.pl can read/write this )
+      tuya_enckey.db      <-- Slightly obfuscated decryption key for tuya_user.db 
+      tuya_user.db        <-- Main configuration database
+                              (certificates, and encryption keys for tuya communications)
+                              ( parse_db.pl can read/write this )
       passwd              <-- system /etc/passwd file
+
+### Extracting and understanding the secrets
+
+parse_db.pl will create files (with the db-key as the name and c)
+```
+../../tools/parse_db.pl etc/config/tuya_user.db
+Database:  version: 2, 21 entries  writectr:365 dataoffset:0x0000701c nslots:512
+Extracting into:
+   -> etc/config/tuya_user/tuya_seed.value (64)
+   -> etc/config/tuya_user/gw_bi.value (258)
+   -> etc/config/tuya_user/gw_wsm.value (227)
+   -> etc/config/tuya_user/gw_di.value (700)
+   -> etc/config/tuya_user/bt_encrpt_v2.value (2)
+   -> etc/config/tuya_user/rcs.active.value (612)
+   -> etc/config/tuya_user/tls_ca0.value (1221)
+   -> etc/config/tuya_user/tls_ca_cnt.value (5)
+   -> etc/config/tuya_user/is_stride.value (2)
+   -> etc/config/tuya_user/e1n68c1s.value (1844)
+   -> etc/config/tuya_user/p2p_pwd.value (9)
+   -> etc/config/tuya_user/kv.ccode.avtive.value (2)
+   -> etc/config/tuya_user/gw_ai.value (665)
+   -> etc/config/tuya_user/media_log_info.value (92)
+   -> etc/config/tuya_user/em_sys_env.value (20)
+   -> etc/config/tuya_user/p2p_auth_info.value (22)
+   -> etc/config/tuya_user/p2p_type.value (2)
+   -> etc/config/tuya_user/cloud_enc_key.value (17)
+   -> etc/config/tuya_user/event_spec_info.value (4008)
+   -> etc/config/tuya_user/kv.meta.report.value (108)
+   -> etc/config/tuya_user/wf_pt.value (55)
+
+```
+Most of the content is easy to understand/use! See also tuya documentation.
+
+
+parse_db.pl will also be able to recreate the database. see below "Hacking communication -- not yet written"
 
 
 ## Initial hack
 
-Open unit, find uart rx/tx, connect 3.3V uart and talk to u-boot.
+Note: this is only needed if you don't trust the SD card process.
+
+-- Open unit, find uart rx/tx/gnd, connect 3.3V a uart and talk to u-boot.
+-- Stop u-boot from starting the kernel
+-- Start kernel with special flag "init=/bin/sh"
+-- mount the jffs to /etc/config
+-- Modify /etc/config/passwd -> ```root::0:0:root:/:/bin/sh``` [^first]
+-- unmount and normally reboot the system.
+
+[^first]: changing the PW entry from :*: to :: effectivly means do not use shadow-file but use the password as in the field, and :: means no password. I like to keep another user toor, for whatever reasons..
+
+
+The current software version keeps the uart open for login and starts a telnet daemon with login as well. This IS the comftortable way to continue hacking.
+
+
+
 
 The U-Boot is configured to stop booting if a key is pressed.
 
@@ -90,16 +304,16 @@ on those, you can simply use:
 
 ## Simple-hack
 
-Prepare an update-file
+Prepare an update-file and boot once
 
-my current approach:
+my current approach "hack-it-open":
 
- create a modified squash-fs that on the fly patches /etc/config/passwd to eleminate the root password stored in the shadow:
+create a modified squash-fs that on the fly patches /etc/config/passwd to eleminate the root password stored in the shadow:
 
 * convert ```root:*:0:0:root:/:/bin/sh``` --> ```root::0:0:root:/:/bin/sh```
 
 
-Patch:
+Essentially: Patch: /etc/init.d/rc.local to call try_hack.sh and have it do whatever you want...
 
 ```
 *** /etc/init.d/rc.local  Sun Aug 31 16:26:35 2025
@@ -153,109 +367,10 @@ fi
 ) >>/etc/config/hack.log 2>&1
 ```
 
-## Dissect update bundle
-
-Assuming, you have retrieved an official firmware update package by some means.
-
-1. Extract the content ( assuming the bin file is the update )
-
-```
-    tools/parse_update_bundle.pl fw-updates/177630271286884dbc63f.bin
-
-    P:3 L:58229      SHA256:4d986cbb137e3f2b166eb66830e1e02eeabf6cb50d928ee17abe9bded3647170
-    P:4 L:1570208    SHA256:86bde04e57cd122d082bea5d007b580137ec9e9e9fa9a84143ef27a26f56ac7d
-    P:5 L:1003520    SHA256:c29d8a59ad6e12f2933aee10c125e0926776ee02f491b85e7a9df195be0c4fb6
-    P:7 L:4743168    SHA256:10ba2fda5d13f3d90bb53c6e8daec9e2808b3a60e51589be49dc68225f4ffc72
-    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
-    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
-    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
-    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
-    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
-    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
-    P:0 L:0  SHA256:0000000000000000000000000000000000000000000000000000000000000000
-    7375125 Data (58229) OK -> fw-updates/177630271286884dbc63f.bin.Part-3
-    7316896 Data (1570208) OK -> fw-updates/177630271286884dbc63f.bin.Part-4
-    5746688 Data (1003520) OK -> fw-updates/177630271286884dbc63f.bin.Part-5
-    4743168 Data (4743168) OK -> fw-updates/177630271286884dbc63f.bin.Part-7
-```
-This leaves the 4 partitions as shown above
-
-They can be extracted:
-
-```
-% unsquashfs -d Part-7  177630271286884dbc63f.bin.Part-7
-Parallel unsquashfs: Using 14 processors
-268 inodes (177 blocks) to write
-
-[=============================================================================================================================|] 445/445 100%
-
-created 96 files
-created 8 directories
-created 172 symlinks
-created 0 devices
-created 0 fifos
-created 0 sockets
-created 0 hardlinks
-
-% unsquashfs -d Part-5  177630271286884dbc63f.bin.Part-5
-Parallel unsquashfs: Using 14 processors
-179 inodes (47 blocks) to write
-
-[=============================================================================================================================|] 226/226 100%
-
-created 30 files
-created 19 directories
-created 149 symlinks
-created 0 devices
-created 0 fifos
-created 0 sockets
-created 0 hardlinks
-
-
-Once you have an existing update, you can fix/modify files AND version info!!
-create a new update.bin package and install on the device.
-The bootstrap will detect the sd-card and install the firmware update if the version is newer...
-
-See above for possible hacks
-
-## Create new update bundle
-
-```
- mksquashfs 177630271286884dbc63f.bin.Part-5.d  mtd5.sqfs  -comp xz -Xdict-size 100%
-...
-
-do this for all partitions that should be updated. In case of a remote update, there might be updates in other partitions that are also needed for consistency...
-
-Recreate a new fw-update package: (6 2801 78 158 are version numbers)
-They are also in:  Part-7/share/VERSION
-
-6.2802.78.158
-
-(TODO: the perl matches only mtd.*\.sqfs ... that could be better...)
-
-../tools/create_update_bundle.pl  mtd3.sqfs mtd4.sqfs mtd5.sqfs mtd7.sqfs  6 2802 78 158
-
-    Reading: mtd3.sqfs
-    Create update for MTD partition: 3
-    Reading: mtd4.sqfs
-    Create update for MTD partition: 4
-    Reading: mtd5.sqfs
-    Create update for MTD partition: 5
-    Reading: mtd7.sqfs
-    Create update for MTD partition: 7
-    Version in magic: 6.2802.78.158
-    File: mtd.6.2802.78.158.bin written
-
-```
 
 #
 
 Open questions:  what happens if the config fs is detroyed/bad, will the system recover?
-
-
-
-
-
 
 
 
