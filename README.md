@@ -207,6 +207,8 @@ They are also in:  Part-7/share/VERSION
 
 ```
 
+It is NOT required to have multiple partitions in the FW file. One also works nicly. It is sometimes maybe even better to avoid bricks ....
+
 
 ## System configuration and secrets
 
