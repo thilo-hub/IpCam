@@ -9,6 +9,7 @@ Content:
  - System secrets and configurations
  - Initial hack (before I understood the system)
  - Comfort hack
+ - Man-In-The-Middle tracing
 
 ## Systeminfo
 
@@ -368,6 +369,90 @@ if [ $N -lt 1 ]; then
 fi
 ) >>/etc/config/hack.log 2>&1
 ```
+
+
+## Man-In-The-Middle 
+
+It is possible to read ALL! traffic I have seen so far using the mitmproxy.
+A decoder for the tuya specific encrypted content is provided and command 
+```
+sudo SSLKEYLOGFILE=$PWD/sslkeylogfile.txt \
+     MITMPROXY_TUYAKEYS=tgt/tuya_user/gw_ai.value \
+     mitmproxy  --set confdir=$PWD/my-ca -w proxy_log_file.dmp \
+	--mode reverse:tls://m1-eu.lifeaiot.com:8883@192.168.3.250:8883 \
+	--mode reverse:https://a1-eu.lifeaiot.com:443@192.168.3.250:443 \
+	--mode reverse:https://a3-eu.lifeaiot.com:443@192.168.3.250:446 \
+	--mode reverse:https://h6-eu.iot-dns.com:443@192.168.3.250:447 \
+	-s $TOOLS/tuyapacket.py
+```
+adopted to your needs will do it.
+
+The ```tools/setup_proxy.sh``` should do all the heavy lifting for you. See below!
+
+
+### Deccoding all traffic 
+
+First of all the camera needs to have telnet and ftp access for the scripts to work.
+
+telnet is enabled by default, ftp we should manually do:
+
+I keep the follwing on the target in ```/mnt/start_proxy.sh``` :
+
+``` sh
+#!/bin/sh
+
+tcpsvd 0 21 ftpd -w / -t 1800 >>/tmp/ftp.log 2>&1 </dev/null &
+
+if lsof | grep /tmp/config; then
+  echo "Already running"
+  exit 99;
+fi
+lsof | grep /config
+echo Reconfiguring system
+cd /
+tar cf - etc | tee /tmp/etc.back.tar | tar xf - -C /tmp
+mv /tmp/etc/config /tmp
+ln -s /tmp/config /tmp/etc/.
+mount /tmp/etc /etc
+echo restarting anyka_ipc
+pkill -9 anyka_ipc
+sleep 10
+lsof | grep /config
+```
+
+Executing should show:
+```
+[root@anyka ~]$ /mnt/start_proxy.sh
+628     /usr/bin/anyka_ipc      /etc/config/tuya_enckey.db
+628     /usr/bin/anyka_ipc      /etc/config/tuya_user.db
+Reconfiguring system
+restarting anyka_ipc
+848     /usr/bin/anyka_ipc      /tmp/config/tuya_enckey.db
+848     /usr/bin/anyka_ipc      /tmp/config/tuya_user.db
+[root@anyka ~]$ 
+```
+This log shows the camera is now using a temporary config.
+This might be good if you don't want to modify anything.
+After a reboot - all configs/certs are back to the value stored in flash!!!
+and you have to prepare all over again....
+
+
+### Prepare man-in-the-middle trace:
+
+The script ``` sh $TOOLS/setup_proxy.sh $LOCALIP $IP```
+will do all required setups and start the mitmweb interface.
+
+After executing, go to the target and restart anyka_ipc ```pkill -9 anyka_ipc```.
+
+After some seconds it show start showing decoded communication. 
+
+If you want to use wireshark or similar, the SSLKEYLOGFILE env is set to: ```$PWD/sslkeylogfile.txt``` and my-ca/* contains the used certificates/keys
+
+
+![mitm-screen-capture](docs/mitm.png)
+
+
+
 
 
 #

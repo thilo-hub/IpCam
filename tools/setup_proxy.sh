@@ -6,9 +6,11 @@ LOCALIP=$1
 REMOTEIP=$2
 
 
+echo "Check if patched database exists and if not create"
 test -d my-ca || ( mitmdump --set confdir=./my-ca -n -r /dev/null
                    $TOOLS/setup_target_certs.sh $REMOTEIP )
 
+echo "Get list of known host-names to redirect"
 HOSTS="$(for i in tgt/tuya_user/*.value ; do jq 2>/dev/null <$i -r  '.[]| values' ; done | egrep '\.com' |  sed 's|^.*://||; s|/.*||;s/:.*//' | sort -u | tr '\n' ' ')"
 
 echo "Remote /etc/hosts should look like"
@@ -18,6 +20,7 @@ curl ftp://root@$REMOTEIP/etc/hosts 2>/dev/null | grep localhost
 echo "$LOCALIP $HOSTS" 
 ) | tee etc.hosts 
 echo "#----------------"
+echo "Patch remote /etc/hosts"
 curl --upload-file etc.hosts ftp://root@$REMOTEIP/etc/hosts 
 
 
@@ -26,7 +29,8 @@ echo "Certificates for mitmproxy generated and pubished to target $REMOTEIP"
 echo "Ensure on the remote host is uploaded "
 # sudo SSLKEYLOGFILE="$PWD/sslkeylogfile.txt"   mitmdump -w tuya1.dmp   \
 echo Please run below as root:
-echo sudo SSLKEYLOGFILE="$PWD/sslkeylogfile.txt"   \
+
+sudo SSLKEYLOGFILE="$PWD/sslkeylogfile.txt"   \
   MITMPROXY_TUYAKEYS="tgt/tuya_user/gw_ai.value"  \
     mitmweb  --web-host $LOCALIP --set web_port=8084 \
 	    --set confdir=$PWD/my-ca   \
