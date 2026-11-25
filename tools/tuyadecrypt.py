@@ -3,7 +3,8 @@ import os
 import json
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-keyfile=os.getenv("MITMPROXY_TUYAKEYS", "tgt/tuya_user/gw_ai.value.json")
+envvar = "MITMPROXY_TUYAKEYS"
+keyfile=os.getenv(envvar, "tgt/tuya_user/gw_ai.value.json")
 # keymqtt = "lckey" # mqtt messages are encrypted using this keyname
 keymqtt = "key" # mqtt messages are encrypted using this keyname
 key_http = "key"
@@ -13,7 +14,7 @@ try:
         js = json.load(f)
         key = js[key_http].encode('utf-8')
 except:
-        raise ValueError("json keyfile needed for decryption")
+        raise ValueError("json keyfile needed for decryption use env:" + envvar + " as the location of gw_ai key")
 
 
 def auth_decrypt(msg, aadlen=0, keyname="key"):
