@@ -20,7 +20,12 @@ curl --output-dir tgt ftp://root@$IP/data/orig/etc/config/tuya_user.db  -O ||
     curl --output-dir tgt ftp://root@$IP/etc/config/tuya_user.db -O
 curl --output-dir tgt ftp://root@$IP/etc/config/tuya_enckey.db -O
 #Needed since patching requires previous extract.... (bug in script)
-$TOOL/parse_db.pl tgt/tuya_user.db 
+
+if [ ! -f tgt/tuya_user.db ]; then
+    echo "No target data..." >&2
+    exit 9
+fi
+$TOOL/parse_db.pl tgt/tuya_user.db || exit 1
 
 echo "Prepare new certificates for mitmproxy"
 
