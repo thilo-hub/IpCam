@@ -1,0 +1,38 @@
+VERSION=1
+/
+  0000000d:a.0.bin:7f001c5fd1743672989598083
+  00000006:anyka_ipc:c0a839ee201302587991019791
+  0000000b:cmdserver:7f001d8ca1485165944881500
+  00000001:ld-uClibc.so.1:c0a839ebe41302499531115458
+  00000002:libc.so.0:c0a839ebe51302499538137541
+  00000003:libcommon.so:c0a839ebe61302499546126625
+  00000004:libgcc_s.so.1:c0a839ebe71302499553754250
+  00000005:libstdc++.so.6:c0a839ebe81302499561905125
+  00000008:system_upgrade:7f001c12d1356211641110833
+  0000000c:system_upgrade1:7f001daca1506048325455833
+/New Traces
+  00000007:Emulate anyka_ipc:c0a839f95c1316549408886916
+  00000009:Emulate anyka_ipc.1:7f001f0a31412809439812958
+  0000000a:Emulate anyka_ipc.2:7f001f0a61412809464926625
+/New Traces/gdb
+  0000000e:anyka_ipc:7f001d7f51037464739373125
+  0000000f:anyka_ipc.1:7f001d8071037718408819666
+  00000010:anyka_ipc.2:7f001d8111037823245568250
+  00000011:anyka_ipc.3:7f001eda01085992080267000
+  00000013:anyka_ipc.4:7f001edd11087443517312500
+  00000014:anyka_ipc.5:7f001ee011088686717054166
+  00000015:anyka_ipc.6:7f001ee0c1088740589199375
+/Users
+/Users/thilo
+/Users/thilo/Downloads
+/Users/thilo/Downloads/Ankaya
+/Users/thilo/Downloads/Ankaya/rootfs
+/Users/thilo/Downloads/Ankaya/rootfs/usr
+/Users/thilo/Downloads/Ankaya/rootfs/usr/bin
+  00000000:anyka_ipc:c0a839ebdf1302499504590791
+/Users/thilo/Downloads/Ankaya/tgt-6
+/Users/thilo/Downloads/Ankaya/tgt-6/mtdblock7.d
+/Users/thilo/Downloads/Ankaya/tgt-6/mtdblock7.d/bin
+  00000012:anyka_ipc:7f001edc71087264470971041
+NEXT-ID:16
+MD5:d41d8cd98f00b204e9800998ecf8427e
