@@ -1,6 +1,7 @@
 from mitmproxy import contentviews
 from mitmproxy.contentviews._api import Contentview
 from mitmproxy.utils import strutils
+from mitmproxy.contentviews import Contentview, Metadata
 
 import json
 import base64
@@ -167,9 +168,11 @@ class HttpTuyaContentview(Contentview):
     def prettify( self, data: bytes, metadata: Metadata,) -> str:
         # only look for data={hexdigits}
         if data[0:len(self.data_prefix)] == self.data_prefix:
-            encdata = bytes.fromhex(data[len(self.data_prefix):])
+            ##encdata = bytes.fromhex(data[len(self.data_prefix):])
+            encdata = bytes.fromhex(data[len(self.data_prefix):].decode('utf-8'))
+            iv = encdata[0:12]
             msg = tuyadecrypt.auth_decrypt(encdata,keyname=key_http)
-            data = f" data_enc:{json_beautify(msg)}"
+            data = f" data_enc(key={key_http},iv={iv.decode('utf-8')}):{json_beautify(msg)}"
         else:
             # else see if it has a json result value to decrypt
             try:
