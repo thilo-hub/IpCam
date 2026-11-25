@@ -8,8 +8,13 @@ REMOTEIP=$2
 
 echo "Check if patched database exists and if not create"
 test -d my-ca || ( mitmdump --set confdir=./my-ca -n -r /dev/null
-                   $TOOLS/setup_target_certs.sh $REMOTEIP )
+                   $TOOLS/setup_target_certs.sh $REMOTEIP ) ||
+		   exit -1
 
+if [ ! -d my-ca ] ; then
+    echo "Failed generate certificates" >&2
+    exit -1
+fi
 echo "Get list of known host-names to redirect"
 HOSTS="$(for i in tgt/tuya_user/*.value ; do jq 2>/dev/null <$i -r  '.[]| values' ; done | egrep '\.com' |  sed 's|^.*://||; s|/.*||;s/:.*//' | sort -u | tr '\n' ' ')"
 
