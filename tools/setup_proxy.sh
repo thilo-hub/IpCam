@@ -30,7 +30,7 @@ echo "Ensure on the remote host is uploaded "
 # sudo SSLKEYLOGFILE="$PWD/sslkeylogfile.txt"   mitmdump -w tuya1.dmp   \
 echo Please run below as root:
 
-sudo SSLKEYLOGFILE="$PWD/sslkeylogfile.txt"   \
+echo sudo SSLKEYLOGFILE="$PWD/sslkeylogfile.txt"   \
   MITMPROXY_TUYAKEYS="tgt/tuya_user/gw_ai.value"  \
     mitmweb  --web-host $LOCALIP --set web_port=8084 \
 	    --set confdir=$PWD/my-ca   \
