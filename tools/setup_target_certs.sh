@@ -30,7 +30,7 @@ $TOOL/parse_db.pl tgt/tuya_user.db || exit 1
 echo "Prepare new certificates for mitmproxy"
 
 openssl x509 -in my-ca/mitmproxy-ca-cert.pem -outform DER | 
-	base64 -b 9999 | tr '\n' '\0' >tgt/tls_ca0.value
+	 openssl enc -base64 -A  | tr '\n' '\0' >tgt/tls_ca0.value
 # $TOOL/parse_db.pl ../../tgt-6/mtdblock6.d/test/tuya_user.db  tgt/tls_ca0.value gw_ai.value >tgt/patched/tuya_user.db
 # Fixup (compress) json files 
 echo "Replace certificates in database"
