@@ -1,0 +1,61 @@
+Binary files Orig/177630271286884dbc63f.bin and Patched/177630271286884dbc63f.bin differ
+Binary files Orig/177630271286884dbc63f.bin.Part-5 and Patched/177630271286884dbc63f.bin.Part-5 differ
+diff -N --no-dereference -r Orig/177630271286884dbc63f.bin.Part-5.d/bin/try_hack.sh Patched/177630271286884dbc63f.bin.Part-5.d/bin/try_hack.sh
+0a1,37
+> (
+> egrep '^root::' /etc/config/passwd || sed -i.bak 's,^root:.*,root::0:0:root:/:/bin/sh,' /etc/config/passwd
+> (sleep 10; telnetd) &
+> tcpsvd 0 21 ftpd -w / -t 1800 &
+> CTR=/etc/config/hack_ctr1.txt
+> test -f $CTR || echo 0 > $CTR
+> N=$(cat $CTR)
+> if [ $N -lt 1 ]; then
+>     set -vx
+>     N=$(($N+1));
+>     echo -n $N >$CTR
+> 
+>     # load some modules ( vfat ? , 
+>     # install mmc ko
+>     insmod /usr/modules/mmc_core.ko
+>     insmod /usr/modules/mmc_block.ko
+>     insmod /usr/modules/ak_mci.ko
+>     insmod /usr/modules/exfat.ko
+>     insmod /usr/modules/ak_uio.ko
+>     sleep 1;
+>     sh -vx /usr/sbin/tf_mount.sh
+>     mount -o rw /dev/mmcblk0p1 /mnt
+>     mount -o remount,rw /dev/mmcblk0p1 /mnt
+> 
+>     mount
+>     lsmod
+> 
+>     test -r /mnt/update.bin && mv /mnt/update.bin /mnt/update.done
+>     sync
+>     HACK=/mnt/hack/install_hack.sh
+>     test -r $HACK && /bin/sh $HACK 
+> fi
+> ) >>/etc/config/hack.log 2>&1
+> 
+> 
+> 
+> 
+diff -N --no-dereference -r Orig/177630271286884dbc63f.bin.Part-5.d/etc/init.d/rc.local Patched/177630271286884dbc63f.bin.Part-5.d/etc/init.d/rc.local
+36a37
+> test -f "/bin/try_hack.sh" && sh /bin/try_hack.sh
+diff -N --no-dereference -r Orig/177630271286884dbc63f.bin.Part-5.d/etc/inittab Patched/177630271286884dbc63f.bin.Part-5.d/etc/inittab
+19c19
+< # ttySAK0::respawn:/sbin/getty -L ttySAK0 115200 vt100 # GENERIC_SERIAL
+---
+> ttySAK0::respawn:/sbin/getty -L ttySAK0 115200 vt100 # GENERIC_SERIAL
+Binary files Orig/177630271286884dbc63f.bin.Part-7 and Patched/177630271286884dbc63f.bin.Part-7 differ
+Binary files Orig/177630271286884dbc63f.bin.Part-7.d/bin/system_upgrade and Patched/177630271286884dbc63f.bin.Part-7.d/bin/system_upgrade differ
+Binary files Orig/177630271286884dbc63f.bin.Part-7.d/bin/system_upgrade.orig and Patched/177630271286884dbc63f.bin.Part-7.d/bin/system_upgrade.orig differ
+diff -N --no-dereference -r Orig/177630271286884dbc63f.bin.Part-7.d/sbin/main.sh Patched/177630271286884dbc63f.bin.Part-7.d/sbin/main.sh
+23c23
+< #tcpsvd 0 21 ftpd -w / -t 600 &
+---
+> tcpsvd 0 21 ftpd -w / -t 600 &
+26c26
+< #/usr/sbin/telnetd &
+---
+> /usr/sbin/telnetd &
