@@ -13,11 +13,22 @@ Content:
 
 ## Systeminfo
 
+![System](docs/board-2.jpg)
+
 - CPU: AK3918AV130
-- ARM926EJ-S rev 5 (v5l)
+- ARM926EJ-S rev 5 (v5l) ( Arm9  900Mhz incl. NN core)
+- 8MB Flash
+- 64MB Ram
 
 - Linux anyka 4.4.302-cip94 #5 Tue Sep 23 11:23:03 CST 2025 armv5tejl GNU/Linux
 
+## Current state
+
+The available interceptions to the system:
+
+![Overview](docs/system_state.png)
+
+The different ways are described further down
 
 ## System boot
 
@@ -166,7 +177,7 @@ created 0 devices
 created 0 fifos
 created 0 sockets
 created 0 hardlinks
-
+```
 
 Once you have an existing update, you can fix/modify files AND version info!!
 create a new update.bin package and install on the device.
@@ -178,7 +189,7 @@ See above for possible hacks
 
 ```
  mksquashfs 177630271286884dbc63f.bin.Part-5.d  mtd5.sqfs  -comp xz -Xdict-size 100%
-...
+```
 
 do this for all partitions that should be updated. In case of a remote update, there might be updates in other partitions that are also needed for consistency...
 
@@ -269,6 +280,7 @@ parse_db.pl will also be able to recreate the database. see below "Hacking commu
 
 ## Initial hack
 
+![PCB](docs/board.jpg)
 Note: this is only needed if you don't trust the SD card process.
 
 -- Open unit, find uart rx/tx/gnd, connect 3.3V a uart and talk to u-boot.
@@ -452,12 +464,38 @@ If you want to use wireshark or similar, the SSLKEYLOGFILE env is set to: ```$PW
 ![mitm-screen-capture](docs/mitm.png)
 
 
+## Todo
+
+- Analyse the usage of the cloud storage interfaces
+  And create a self-hosted service
+
+- Analyse the file /usr/local/model_0x0A000000_V1.1.0.bin it provides a NN model. I assume it should be possible to understand and "repurpose"
 
 
+- Rebuild kernel / modules
+
+
+- Make a firmware update that prevents automated updates from running
+  Hint:  replace the update 
+  ``` mv ./fw-updates/Part-7/bin/system_upgrade ./fw-updates/Part-7/bin/system_upgrade.orig ```
+and install the below script instead
+```/bin/sh
+#!/bin/sh
+echo "Check for requested update with: $@" 
+test -f /tmp/really_update || exit 0
+
+echo "Do update"
+exec $0.orig "$@"
+
+```
 
 #
 
 Open questions:  what happens if the config fs is detroyed/bad, will the system recover?
+
+
+
+
 
 
 
